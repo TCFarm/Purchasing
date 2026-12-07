@@ -676,7 +676,13 @@ var qb=document.getElementById('btnQToggle');if(qb)qb.addEventListener('click',f
    45 of the 156 live leaves — enough to exercise the picker and the cascade. */
 const CATS=[["Artisan Loaves","Bakery","Bkry",0.4,"NT","Bakery - Artisan Loaves","Bread and Bakery Sales","Bread and Bakery COGS","Bread and Bakery Items Inventory"],["Oral Care","Household & Health","Hsld",0.4,"Taxable Item","Household","Personal Care Sales","Personal Care COGS","Personal Care Inventory"],["Frozen Produce","Produce","Prod",0.35,"NT","Produce - Frozen","Frozen Grocery Sales","Frozen Grocery COGS","Frozen Grocery Inventory"],["Oils & Vinegar","Ingredients","Pant",0.3,"NT","Pantry - Ingredients - Oils","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Cow Milk","Dairy","Dair",0.3,"NT","Dairy - Milk","Dairy Sales","Dairy COGS","Dairy Inventory"],["Canned Seafood","Fish & Seafood","Meat",0.3,"NT","Meat - Fish","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Breakfast","Pantry","Pant",0.3,"NT","Pantry - Breakfast","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Pasta","Pantry","Pant",0.3,"NT","Pantry - Pasta","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Yogurt","Dairy","Dair",0.3,"NT","Dairy - Milk","Refrigerated Non-Dairy Beverage Sales","Refrigerated Non-Dairy Beverage COGS","Refrigerated Non-Dairy Beverage Inventory"],["Cheese","Dairy","Dair",0.3,"NT","Dairy - Cheese","Dairy Sales","Dairy COGS","Dairy Inventory"],["Eggs","Dairy","Dair",0.3,"NT","Dairy - Eggs","Eggs Sales","Eggs COGS","Eggs Inventory"],["Soda & Kombucha","Beverage","Bevg",0.3,"Taxable Item","Pantry - Beverage","Dry Beverages Sales","Dry Beverages COGS","Dry Beverages Inventory"],["Bacon","Pork","Meat",0.4,"NT","Meat - Pork - Bacon","Third Party Red Meat and Pork Sales","Third Party Red Meat and Pork COGS","Third Party Red Meat/Pork Inventory"],["Ground Beef","Beef / Elk / Bison","Meat",0.4,"NT","Meat - Beef - Ground","Third Party Red Meat and Pork Sales","Third Party Red Meat and Pork COGS","Third Party Red Meat/Pork Inventory"],["Chicken Breast","Chicken","Meat",0.4,"NT","Meat - Chicken - Breast","Third Party Poultry Sales","Third Party Poultry COGS","Third Party Poultry Inventory"],["Salmon","Fish & Seafood","Meat",0.3,"NT","Meat - Fish","Fish & Seafood Sales","Fish & Seafood COGS","Fish & Seafood Inventory"],["Apples","Fruit","Prod",0.45,"NT","Produce - Fruit","Produce Sales","Produce COGS","Produce Inventory"],["Juice","Beverage","Bevg",0.35,"NT","Pantry - Beverage","Dry Beverages Sales","Dry Beverages COGS","Dry Beverages Inventory"],["Adaptogenic & Functional","N/A Tasty Drinks","Bevg",0.3,"Taxable Item","Pantry - Beverage","Dry Beverages Sales","Dry Beverages COGS","Dry Beverages Inventory"],["Aromatherapy","Household & Health","Hsld",0.5,"Taxable Item","Household","Personal Care Sales","Personal Care COGS","Personal Care Inventory"],["Avocados","Fruit","Prod",0.45,"NT","Produce - Fruit","Produce Sales","Produce COGS","Produce Inventory"],["Baking Mixes, Soda, Powder & Starch","Ingredients","Ingd",0.3,"NT","Pantry - Ingredients - Baking Mixes & Soda & Starch","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Bananas","Fruit","Prod",0.45,"NT","Produce - Fruit","Produce Sales","Produce COGS","Produce Inventory"],["Bars","Snacks","Pant",0.3,"NT","Pantry - Snacks - Bars","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Bath, Shower & Soap","Household & Health","Hsld",0.4,"Taxable Item","Household","Personal Care Sales","Personal Care COGS","Personal Care Inventory"],["Beans, Veggies, Tomato, etc","Canned & Packaged Goods","Pant",0.3,"NT","Pantry - Canned and PrePack - Beans, Veggies","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Beef Roasts","Beef / Elk / Bison","Meat",0.4,"NT","Meat - Beef - Ribs and Roasts","Third Party Red Meat and Pork Sales","Third Party Red Meat and Pork COGS","Third Party Red Meat/Pork Inventory"],["Beer & Cider","N/A Tasty Drinks","Bevg",0.3,"Taxable Item","Pantry - Beverage","Dry Beverages Sales","Dry Beverages COGS","Dry Beverages Inventory"],["Buns, Bagels & Muffins","Bakery","Bkry",0.4,"NT","Bakery - Buns","Bread and Bakery Sales","Bread and Bakery COGS","Bread and Bakery Items Inventory"],["Butters & Spreads","Dairy","Dair",0.3,"NT","Dairy - Butter","Dairy Sales","Dairy COGS","Dairy Inventory"],["Candy & Cookies","Snacks","Pant",0.3,"NT","Pantry - Snacks - Candy & Cookies","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Canned & Dried Milk","Ingredients","Ingd",0.3,"NT","Pantry - Ingredients - Canned & Dried Milk","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Carrots","Vegetables","Prod",0.45,"NT","Produce - Vegetables","Produce Sales","Produce COGS","Produce Inventory"],["Chicken Bones & Offal","Chicken","Meat",0.4,"NT","Meat - Chicken - Smoked and Prepared","Third Party Poultry Sales","Third Party Poultry COGS","Third Party Poultry Inventory"],["Chicken Smoked & Prepared","Chicken","Meat",0.4,"NT","Meat - Chicken - Smoked and Prepared","Third Party Poultry Sales","Third Party Poultry COGS","Third Party Poultry Inventory"],["Chips, Pretzels & Crackers","Snacks","Pant",0.3,"NT","Pantry - Snacks - Chips & Crackers","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Chocolate","Pantry","Pant",0.3,"Taxable Item","Pantry - Chocolate","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Chops","Pork","Meat",0.4,"NT","Meat - Pork - Chops","Third Party Red Meat and Pork Sales","Third Party Red Meat and Pork COGS","Third Party Red Meat/Pork Inventory"],["Cleaning Products","Household & Health","Hsld",0.3,"Taxable Item","Household","Household Sales","Household COGS","Household Inventory"],["Coffee & Tea","Beverage","Bevg",0.35,"NT","Pantry - Beverage","Dry Beverages Sales","Dry Beverages COGS","Dry Beverages Inventory"],["Cold, Allergy & Pain Relief","Household & Health","Hsld",0.4,"NT","Household","Household Sales","Household COGS","Household Inventory"],["Condiments","Condiments, Sauces & Spreads","Pant",0.3,"NT","Pantry - Condiments - Condiments","Packaged Grocery/Pantry Sales","Packaged Grocery/Pantry COGS","Packaged Grocery/Pantry Inventory"],["Cream & Creamers","Dairy","Dair",0.3,"NT","Dairy - Milk","Dairy Sales","Dairy COGS","Dairy Inventory"],["Cucumbers","Vegetables","Prod",0.45,"NT","Produce - Vegetables","Produce Sales","Produce COGS","Produce Inventory"],["Prepared Meals","Frozen","Prep",0.45,"NT","Frozen - Prepared","Prepared Food Sales","Prepared Food COGS","Prepared Food Inventory"]];
 
-const STORAGES=['Frozen','Refrigerated','Dry','DryBulk','FrozenICE'];
+/* ⭐ 2026-12-06 (ruling: Jack): a BUNDLE whose Finale BOM holds parts from two or three areas carries them JOINED in
+   __Storage_Location (e.g. FrozenRefrigerated) — the server's kehe_intake.canon_storage_multi accepts any order. */
+const STORAGES=['Frozen','Refrigerated','Dry','DryBulk','FrozenICE',
+  ['FrozenRefrigerated','FrozenRefrigerated — bundle: frozen + refrigerated parts'],
+  ['DryRefrigerated','DryRefrigerated — bundle: dry + refrigerated parts'],
+  ['DryFrozen','DryFrozen — bundle: dry + frozen parts'],
+  ['DryRefrigeratedFrozen','DryRefrigeratedFrozen — bundle: dry + refrigerated + frozen parts']];
 const STORAGE_LETTER={Frozen:'F',Refrigerated:'R',Dry:'D',DryBulk:'D',FrozenICE:'F'};
 const TAXES=['NT','Taxable Item'];
 const OWNERS=['TCFarm','NGF','MNFC','Raw Bistro','Ben The Baker','Double D BBQ','Pork King Good','TCFeeds'];
@@ -2893,7 +2899,9 @@ function marginAt(p,pr){
 function marginClass(p,pr){const m=marginAt(p,pr),t=targetMargin(p);
   if(m==null)return 'bad';
   return m<0?'bad':m<t-0.05?'bad':m<t?'mid':'good';}
-function skuOf(p){const c=catOf(p.cat);const letter=STORAGE_LETTER[p.storage]||'D';
+function skuOf(p){const c=catOf(p.cat);const letter=STORAGE_LETTER[p.storage];
+  /* ⭐ 2026-12-06: a combined storage has no letter — the server locks that SKU, so it never changes */
+  if(!letter) return p.sku;
   const code=c?c[2]:'????';const digits=(p.sku.match(/\d{4}/)||['0000'])[0];
   const brandCode=p.sku.slice(-5).replace(/^[0-9]+/,'')||p.sku.slice(-5);
   return letter+code+digits+brandCode;}
@@ -3700,7 +3708,7 @@ function renderFields(){
                        :'<span class="okk">✓ no brand, no case quantity, '+(hasSizeSuffix(p.name)?'size suffix present':'no size needed — the original has none')+'</span>';})()))}
     ${vrow('sku',null,frow('SKU',isVendorView()?'our item code':'derived',`<div class="skurow"><input class="ctl mono" value="${esc(p.sku)}" disabled>${skuBarcodeHtml(p.sku)}</div>`
       +((p.skuAfter&&p.skuAfter!==p.sku)?`<div class="hint">⏳ becomes <b class="mono">${esc(p.skuAfter)}</b> once your change is applied</div>`:''),
-      isVendorView()?'<span class="derived">set by us from the storage area and the category</span>':`<span class="derived">storage letter <b>${STORAGE_LETTER[p.storage]}</b> + category code <b>${esc(c[2]||'—')}</b> + hash + brand code. Re-letter with <span class="mono">bulk_sku_area</span>, never by typing.</span>`))}
+      isVendorView()?'<span class="derived">set by us from the storage area and the category</span>':`<span class="derived">${STORAGE_LETTER[p.storage]?'storage letter <b>'+STORAGE_LETTER[p.storage]+'</b> + ':''}category code <b>${esc(c[2]||'—')}</b> + hash + brand code. Re-letter with <span class="mono">bulk_sku_area</span>, never by typing.</span>`))}
     ${isVendorView()?vrow('published',null,frow('On our stores',null,p.published
         ?`<div class="hint okk" style="margin-top:6px">${IS_TEST?'✓ Published to the Dev store only (test item)':'✓ Live'}${p.published.at?' since '+esc(String(p.published.at).slice(0,10)):''}</div>`
         :(p.kind==='update'?'<div class="hint okk" style="margin-top:6px">✓ On our stores now — approving updates the live listing.</div>'
@@ -3711,8 +3719,8 @@ function renderFields(){
     ${vrow('brand',null,frow('Brand',null,`<select class="ctl w-md" id="fBrand">${selOpts(brandList(),p.brand)}</select>`))}
     ${vrow('badge',null,frow('Badge',isVendorView()?'up to 24 characters':'__badge · ≤24 chars',`<input class="ctl w-lg" id="fBadge" maxlength="24" value="${esc(p.badge)}">`,(cloneNote(p,'badge')?cloneNote(p,'badge')+'<br>':'')+'Marketing hook on the storefront card. No ®™©.'))}
     ${vrow('storage',null,frow('Storage',isVendorView()?'how it is kept':'__Storage_Location',`<select class="ctl w-md" id="fStorage">${selOpts(STORAGES,p.storage)}</select>`,
-      (isVendorView()?'Changing this also changes the item code (SKU).'
-      :'⛔ Changing this changes the SKU letter too — the two must agree or the receiving scanner mis-files it.')+(cloneNote(p,'storage')?'<br>'+cloneNote(p,'storage'):'')))}
+      (isVendorView()?'Changing this never changes the item code (SKU).'
+      :'The SKU never changes with storage — only __Storage_Location does (Jack, 2026-12-06). A bundle with parts in two or three areas uses a combination, e.g. FrozenRefrigerated.')+(cloneNote(p,'storage')?'<br>'+cloneNote(p,'storage'):'')))}
     ${vrow(null,'ownerRow',frow('Owner','__Owner',`<select class="ctl w-md" id="fOwner">${selOpts(OWNERS,p.owner)}</select>`,
       p.owner==='TCFarm'?'TCFarm → departmental income account.':'⛔ Non-TCFarm vendor → income routes to the consignment clearing account.'))}
   </div></div>`)+vgrp(`
@@ -3911,24 +3919,23 @@ function renderFields(){
     /* ⛔ A2: this used to promise a SKU rebuild in the dialog and the toast and
        never do it — skuOf() was dead code with zero call sites, which is exactly
        the two-halves-disagree failure the rule exists to prevent. */
-    const want=$('#fStorage').value, old=p.sku, next=skuOf(Object.assign({},p,{storage:want}));
+    /* ⛔⛔ 2026-12-06 (ruling: Jack — "the SKU never changes, but the storage location can be updated"): a storage change
+       is __Storage_Location ONLY; the server keeps the SKU (listing_wiring._apply_live_storage). */
+    const want=$('#fStorage').value, old=p.sku;
     if(isVendorView()){
       /* ⭐ fix 3: ask in the page; the select shows the saved value until they say yes */
       $('#fStorage').value=p.storage;
       askConfirm({title:'Change storage to '+want+'?',
-        body:'This also changes the item code (SKU) once it is applied:\n'+old+'  →  '+next,
+        body:'The item code (SKU) stays '+old+'.',
         yes:'Change it', no:'Cancel', onYes:()=>{
-          p.storage=want; p.skuAfter=next;
-          markEdited('identity','Storage change saved — the item code becomes '+next+' once it is applied');}});
+          p.storage=want; p.skuAfter=null;
+          markEdited('identity','Storage change saved — the item code stays '+old);}});
       return;
     }
-    if(!confirm(`Storage → ${want}\n\nThe SKU is rebuilt with it when this is applied:\n    ${old}\n → ${next}\n\n`
-       +`Both halves must agree or the receiving scanner mis-files it.\n\nApply?`)){
+    if(!confirm(`Storage → ${want}\n\nThe SKU stays ${old} — only __Storage_Location changes.\n\nApply?`)){
       $('#fStorage').value=p.storage;return;}
-    /* ⛔ 2026-09-22: p.sku is NOT changed here (see applyCat above) — the server
-       re-mints it when it applies the storage change. */
-    p.storage=want; p.skuAfter=next;
-    markEdited('identity',`Storage change saved — the SKU becomes ${next} once it is applied`);
+    p.storage=want; p.skuAfter=null;
+    markEdited('identity',`Storage change saved — the SKU stays ${old}`);
   };
   {const _t=$('#btnRepTry'); if(_t) _t.onclick=()=>{ repRun(cur); };}
   {const _d=$('#btnRepDismiss'); if(_d) _d.onclick=()=>{ repDismiss(P[cur], true); renderFields(); };}
@@ -6052,6 +6059,7 @@ document.addEventListener('keydown',e=>{
    Staff: both stay empty. */
 function vStatusOf(i){
   const ps=pubState(i), g=productBlocked(i);
+  if(ps==='held' && isVendorView() && vendorHoldKind(i)) return ['Needs your action','stop'];   /* ⭐ MVP-4792 */
   if(ps==='held' && heldIsOverwrite(i)) return ['Held — we\'re checking it','warn'];   /* ⭐ MVP-4197 */
   return ps==='published'?['Published','ok']:ps==='parked'||ps==='held'?['Waiting on us','stop']
     :st[i].approved?['Publishing','ok']:g.act?['Needs your action','stop']:g.blk?['Needs your attention','stop']
@@ -9782,6 +9790,26 @@ function heldIsOverwrite(i){
   return !!d.held && /^\[(fields|re-publish)\]/.test(n) && n.indexOf('Finale did not follow')<0
     && n.indexOf('approval is void')<0;   /* MVP-4211 C9: a void hold asks for a new approval, not a re-check */
 }
+/* ⭐ MVP-4792 (Jack, 2026-12-03, kickoff Q1 "two lines"): a hold only the VENDOR can clear. ⛔ CONTRACT with
+   vendor_policy.REAPPROVE_HOLD_NOTE / FIX_AND_REAPPROVE_NOTE (the masked line a vendor receives) — change both together.
+   The raw notes are recognised too (same rules as vendor_policy.vendor_hold_note) for a view that carries the real note. */
+var REAPPROVE_HOLD_NOTE='Something changed on this listing after you approved it. Open it, check it, and approve it again.';
+var FIX_AND_REAPPROVE_NOTE='Something needs changing before it can go on sale. Open it, fix what it says, and approve it again.';
+function vendorHoldKind(i){
+  var d=(P[i]||{})._decision||{}, n=String(d.drain_note||'');
+  if(!d.held) return '';
+  /* ⭐ review 2026-12-03: same rules as vendor_policy.vendor_hold_kind — the void hold by its two-line SHAPE (no store value can
+     produce it) and a readiness hold only on the vendor-fixable ALLOW-LIST (Name / UPC, or storage area + category) */
+  if(n===REAPPROVE_HOLD_NOTE || /^\[photos\]/.test(n)
+     || /^\[fields\] [^\n]*\nThe store changed [^\n]*? after this was approved, so that approval is void\./.test(n)) return 'reapprove';
+  if(n===FIX_AND_REAPPROVE_NOTE) return 'fix';
+  if(n.indexOf('⛔ Not published — this product cannot go live until it is fixed.')===0
+     && !['Open Flags tab','staff:','Edit the Owner','Finale & ordering','nothing was published'].some(function(m){ return n.indexOf(m)>=0; })){
+    var _f=(n.match(/Edit the (\w+):/g)||[]).map(function(x){ return x.slice(9,-1); });
+    if(_f.length ? _f.every(function(x){ return x==='Name'||x==='UPC'; }) : n.indexOf('set the Storage area and the Category on this product')>=0) return 'fix';
+  }
+  return '';
+}
 function repAvailable(){
   return isVendorView() && VIEW.mode==='vendor' && HOST && HOST!==GraphHost && typeof HOST.republish==='function'
     && Array.isArray(VIEW.features) && VIEW.features.indexOf('republish_retry')>=0;
@@ -9813,6 +9841,9 @@ function heldVendorHtml(i){
     out+='<div class="fgroup" id="relNote" style="border-left:4px solid var(--ok,#2f6b3a)"><h3>✓ Your changes are now live</h3><div class="body">'
       +'<div class="hint">The changes that were held are on our stores now.</div>'
       +'<button type="button" class="btn sm" id="btnRelDismiss">Dismiss</button></div></div>';
+  var _vk=vendorHoldKind(i);
+  if(_vk) return out+'<div class="fgroup" id="reapproveBox" style="border-left:4px solid var(--stop,#9b2c2c)"><h3>Please check it and approve it again</h3><div class="body">'
+    +'<div class="hint">'+esc(_vk==='fix'?FIX_AND_REAPPROVE_NOTE:REAPPROVE_HOLD_NOTE)+'</div></div></div>';   /* ⭐ MVP-4792 */
   if(!heldIsOverwrite(i)) return out;
   var sku=p.sku, w=SFW['rep:'+sku];
   var staffBtn=(VIEW.mode==='vendor' && VIEW.actingAsStaff && /^\[fields\] /.test(String(d.drain_note||'')))
@@ -9865,7 +9896,7 @@ async function repPoll(w, alive, sku, ridOf){
   if(got.state==='done'){ w.doneText=String(got.why||'Asked.'); sfFinish(w,'done',''); }
   else sfFinish(w,'failed',String(got.why||'Our system could not take the request.'));
 }
-window.repRun=repRun; window.heldIsOverwrite=heldIsOverwrite; window.heldVendorHtml=heldVendorHtml; window.repAvailable=repAvailable;
+window.repRun=repRun; window.heldIsOverwrite=heldIsOverwrite; window.heldVendorHtml=heldVendorHtml; window.vendorHoldKind=vendorHoldKind; window.repAvailable=repAvailable;
 
 /* ── NEW PRODUCT / MAKE A SIMILAR VERSION (staff): copy everything but SKU + UPC, adjust, several at once ───────────── */
 var NW=null;
@@ -9876,7 +9907,7 @@ var NW_UNITS=['oz','lb','g','kg','fl oz','pt','qt','gal','ml','L','ct'];
    queue to really hold the product — only then is "Open the new product" offered (NW_BUILD). */
 var NW_STAGES=['Waiting for the Mac mini','Checking the SKUs','Categorising','Writing the copy','Setting the price','Preparing the photos','Building the listing'];
 var NW_BUILD=NW_STAGES.length-1;
-var NW_STORAGES=['','Frozen','Refrigerated','Dry'];
+var NW_STORAGES=['','Frozen','Refrigerated','Dry','FrozenRefrigerated','DryRefrigerated','DryFrozen','DryRefrigeratedFrozen'];  /* ⭐ 2026-12-06: bundles may combine areas (Jack) */
 function nwFresh(){ return {name:'', size:'', unit:'oz', weight:'', price:'', sku:'', storage:'', ingredients:'', cost:'', fresh:null, copied:{}}; }
 function nwOpen(fromSku){
   if(!staffEditUI()) return false;
