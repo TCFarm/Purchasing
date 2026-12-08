@@ -214,7 +214,7 @@ select.batch{font-family:var(--f-mono);font-size:12.5px;padding:5px 9px;backgrou
 .hint.bad{color:var(--stop)}
 .hint.okk{color:var(--ok)}
 .skurow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.skurow .ctl{flex:1 1 220px;min-width:180px}
-.skubc{flex:0 0 auto;max-width:100%}.skubc-bar{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:10.5px;color:var(--ink-3)}.skubc-bar .btn.sm{padding:2px 8px;font-size:11px}
+.skubc{flex:0 0 auto;max-width:100%}.skubc-bar{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:10.5px;color:var(--ink-3)}.skubc-bar .btn.sm{padding:2px 8px;font-size:11px}.skubc-bar a.btn{display:inline-block;text-decoration:none;color:inherit;cursor:pointer}
 
 .gstrip{display:flex;gap:8px;flex-wrap:wrap}
 /* ⭐ 2026-09-12 (Jack: "if we can get the images to display on the preview,
@@ -2511,8 +2511,8 @@ function skuBarcodeHtml(sku){
   const q=String(sku).replace(/'/g,"\\'");
   return '<div class="skubc" title="Code 128 — scans with any handheld scanner">'+svg
     +'<div class="skubc-bar"><span class="mono">'+esc(sku)+'</span>'
-    +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'png\')">⬇ PNG</button>'
-    +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'jpg\')">⬇ JPG</button></div></div>';
+    +'<a href="#" role="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'png\'); return false;">⬇ PNG</a>'
+    +'<a href="#" role="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'jpg\'); return false;">⬇ JPG</a></div></div>';
 }
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400);}
