@@ -2520,6 +2520,15 @@ function skuBarcodeHtml(sku){
     +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'png\')">⬇ PNG</button>'
     +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'jpg\')">⬇ JPG</button></div></div>';
 }
+/* ⭐ 2026-12-10 P-5118 (Jack: "the buttons are not clickable for the vendor"): the barcode is its OWN row after the SKU row.
+   For a vendor the SKU is read-only, so vrow() wraps that row in <fieldset disabled>, which disables every button inside it —
+   the PNG/JPG downloads sat in there and were dead for vendors only. Drawn only when the SKU row itself is drawn (a hidden
+   SKU hides its barcode too); downloading is a read, so it stays pressable in View and on a removed product. */
+function skuRowWithBarcode(p, skuRow){
+  if(!skuRow) return skuRow;
+  const bc=skuBarcodeHtml(p.sku);
+  return bc?skuRow+frow('Barcode','scan or download',bc):skuRow;
+}
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400);}
 /* ⭐ 2026-10-01 (operator: "do these buttons even click or filter?" — they did not): the status chips FILTER the list */
@@ -3712,9 +3721,9 @@ function renderFields(){
       (function(){const q=nameProblems(p.name,p.brand,p.sizeExempt);
         return q.length?q.map(x=>`<span class="bad">⛔ ${esc(x)}</span>`).join('<br>')
                        :'<span class="okk">✓ no brand, no case quantity, '+(hasSizeSuffix(p.name)?'size suffix present':'no size needed — the original has none')+'</span>';})()))}
-    ${vrow('sku',null,frow('SKU',isVendorView()?'our item code':'derived',`<div class="skurow"><input class="ctl mono" value="${esc(p.sku)}" disabled>${skuBarcodeHtml(p.sku)}</div>`
+    ${skuRowWithBarcode(p, vrow('sku',null,frow('SKU',isVendorView()?'our item code':'derived',`<div class="skurow"><input class="ctl mono" value="${esc(p.sku)}" disabled></div>`
       +((p.skuAfter&&p.skuAfter!==p.sku)?`<div class="hint">⏳ becomes <b class="mono">${esc(p.skuAfter)}</b> once your change is applied</div>`:''),
-      isVendorView()?'<span class="derived">set by us from the storage area and the category</span>':`<span class="derived">${STORAGE_LETTER[p.storage]?'storage letter <b>'+STORAGE_LETTER[p.storage]+'</b> + ':''}category code <b>${esc(c[2]||'—')}</b> + hash + brand code. Re-letter with <span class="mono">bulk_sku_area</span>, never by typing.</span>`))}
+      isVendorView()?'<span class="derived">set by us from the storage area and the category</span>':`<span class="derived">${STORAGE_LETTER[p.storage]?'storage letter <b>'+STORAGE_LETTER[p.storage]+'</b> + ':''}category code <b>${esc(c[2]||'—')}</b> + hash + brand code. Re-letter with <span class="mono">bulk_sku_area</span>, never by typing.</span>`)))}
     ${isVendorView()?vrow('published',null,frow('On our stores',null,p.published
         ?`<div class="hint okk" style="margin-top:6px">${IS_TEST?'✓ Published to the Dev store only (test item)':'✓ Live'}${p.published.at?' since '+esc(String(p.published.at).slice(0,10)):''}</div>`
         :(p.kind==='update'?'<div class="hint okk" style="margin-top:6px">✓ On our stores now — approving updates the live listing.</div>'
