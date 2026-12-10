@@ -214,7 +214,7 @@ select.batch{font-family:var(--f-mono);font-size:12.5px;padding:5px 9px;backgrou
 .hint.bad{color:var(--stop)}
 .hint.okk{color:var(--ok)}
 .skurow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.skurow .ctl{flex:1 1 220px;min-width:180px}
-.skubc{flex:0 0 auto;max-width:100%}.skubc-bar{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:10.5px;color:var(--ink-3)}.skubc-bar .btn.sm{padding:2px 8px;font-size:11px}.skubc-bar a.btn{display:inline-block;text-decoration:none;color:inherit;cursor:pointer}
+.skubc{flex:0 0 auto;max-width:100%}.skubc-bar{display:flex;gap:6px;align-items:center;margin-top:4px;font-size:10.5px;color:var(--ink-3)}.skubc-bar .btn.sm{padding:2px 8px;font-size:11px}
 
 .gstrip{display:flex;gap:8px;flex-wrap:wrap}
 /* ⭐ 2026-09-12 (Jack: "if we can get the images to display on the preview,
@@ -1234,7 +1234,7 @@ var VENDOR_POLICY_FALLBACK={
      shipped as vendor_policy.item_keys) and the sub-keys an object-valued one is reduced to (item_shapes) — so staff
      "View as vendor" applies the vendor's real filter (_vendorFilterItem). The suite compares both to the file. */
   item_keys:['action_needed','badge','badge_alts','brand','casepack','cat','cat2','clone_copied','clone_custom_fields','clone_of','cq','dims','dims_meta',
-             'direct_vendor','flags','hold_released','images','keywords','kind','live_before','live_edit','live_enhance','live_enhance_mode',
+             'direct_vendor','flags','followups','hold_released','images','keywords','kind','live_before','live_edit','live_enhance','live_enhance_mode',
              'live_gallery_pending','live_suggestions','live_variants','meta_desc','name','owner','page_title','preread',
              'preread_note','price','prose','published','reorder','sale_ends','sale_price','size_exempt','sku','source','storage','tax',
              'tax_assessment','tax_live','tiers','upc','vendor_code','visible','volume','volume_basis','waiting_on_us',
@@ -2209,6 +2209,8 @@ function fromPayload(it){
       var o={}; for(var key in f){ if(Object.prototype.hasOwnProperty.call(f,key)) o[key]=f[key]; }
       o.k=f.k||f.type||'';
       o.sev=f.sev||'warn';
+      /* ⭐ 2026-12-10 (make-similar PK7, lead): a to-do flag (a clone's "after it is live" item) never blocks — isBlockingFlag */
+      o.todo=f.todo===true;
       o.t=(f.t!=null&&f.t!=='')?f.t:(f.message||f.detail||'');
       return o;
     }),
@@ -2219,6 +2221,8 @@ function fromPayload(it){
        something we fix (vendor_policy.blocker_summary). A product with either is never "Ready". */
     actionNeeded:(it.action_needed||[]).map(function(a){ return {k:String(a.k||''), field:String(a.field||''), text:String(a.text||'')}; }),
     waitingOnUs:(it.waiting_on_us||[]).map(String),
+    /* ⭐ 2026-12-10 (PK7): "After it is live, please:" — plain strings from the payload, shown calm (never the stop box) */
+    followups:(it.followups||[]).map(function(x){ return String(x); }).filter(function(x){ return x.length>0; }),
     /* ⭐ 2026-10-01 (all products view): the batch this product belongs to — every write uses it */
     _batch:String(it._batch||''),
     vendorNote:(it.vendor_note&&it.vendor_note.text)
@@ -2346,6 +2350,8 @@ function applyPayload(payload){
   /* ⭐ 2026-09-30: a ZZTEST vendor's view is ALWAYS the test lane (their products reach the Dev store only) — an older
      payload without the marker said "live on the stores" for a Dev-only item */
   IS_TEST=!!(payload&&payload.test_batch===true) || (isVendorView() && /^ZZTEST/i.test(String((VIEW&&VIEW.vendorOwner)||'')));
+  /* ⭐ 2026-12-10 (review round 1, B12): the server says whether the new Auto-publish rule is on (rule_v2 switch) */
+  CLONE_RULE_V2=!!(payload&&payload.clone_rule_v2===true);
   /* ⭐⭐ ADOPT THE REAL VOCABULARIES (2026-09-11). CATS/BRANDS/OWNERS shipped
      as FIXTURES — 45 invented category leaves against a real 156, nine brands
      that never included a real one, and a hand-typed owner list. ⛔ A value
@@ -2511,8 +2517,8 @@ function skuBarcodeHtml(sku){
   const q=String(sku).replace(/'/g,"\\'");
   return '<div class="skubc" title="Code 128 — scans with any handheld scanner">'+svg
     +'<div class="skubc-bar"><span class="mono">'+esc(sku)+'</span>'
-    +'<a href="#" role="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'png\'); return false;">⬇ PNG</a>'
-    +'<a href="#" role="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'jpg\'); return false;">⬇ JPG</a></div></div>';
+    +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'png\')">⬇ PNG</button>'
+    +'<button type="button" class="btn sm" onclick="downloadBarcode(\''+esc(q)+'\',\'jpg\')">⬇ JPG</button></div></div>';
 }
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2400);}
@@ -3303,7 +3309,7 @@ function renderShop(){
     ? `<b>On our stores now.</b> You are editing the live listing — changes you approve go live on the stores right away. The item code, UPC, category and tax are set by our team.`
     : p.src==='enhance'
     ? `<b>Enhance item — already live.</b> The dashed block under the description is what is on the storefront today.`
-    : p.src==='clone' ? `<b>Cloned from ${esc(p.cloneOf)}.</b> The two open flags are the decisions only staff can make.`
+    : p.src==='clone' ? `<b>Cloned from ${esc(p.cloneOf)}.</b> ${cloneRuleV2On()?'The open flags are decisions only staff can make; anything listed as a to-do after it is live is yours to add.':'The two open flags are the decisions only staff can make.'}`
     : isVendorView() ? `<b>New product.</b> It is not on our stores yet — approving publishes it.`
     : `<b>New product.</b> Nothing exists in BigCommerce or Finale yet.`;
   /* ⭐ 2026-10-01 (operator: "I don't see where I can enable or disable visibility — that should be a toggle on the
@@ -4683,6 +4689,9 @@ function openFlags(i){
   return (P[i].flags||[]).filter(f=>!acted[f.k] && !(f.k==='PRICE_UNKNOWN' && +P[i].price>0)
                                      && !(f.k==='IMAGES_NEED_SOURCING' && _pk));
 }
+/* ⭐ 2026-12-10 (make-similar PK7, lead): THE one rule for "Blocked by a flag": a stop that is not a to-do. A to-do
+   ('todo: true', a clone's "after it is live" item) never blocks, even if an old payload still says 'stop'. */
+function isBlockingFlag(f){ return !!f && f.sev==='stop' && f.todo!==true; }
 function productApproved(i){return !!st[i].approved;}
 /* ⭐⭐ 2026-09-27 (P-1716, operator: "a check mark that says published with the quantity … more of a
    status indicator"). ONE state per product, the same rules the publish trigger uses
@@ -4846,7 +4855,7 @@ function productBlocked(i){
   /* ⛔ Derived from the QUEUED JOB (cm), not the section chip — the chip is
      cosmetic and an edit used to clear it while the rewrite stayed scheduled. */
   const rw=Object.keys(st[i].cm||{}).length;
-  const blk=openFlags(i).filter(f=>f.sev==='stop').length;
+  const blk=openFlags(i).filter(isBlockingFlag).length;
   /* ⛔ A5: no gallery means no thumbnail, which product_compliance.audit_content
      treats as a bare stub. An approval with zero images is not an approval. */
   const noImgs=(st[i].picks||[]).length===0 && !P[i].liveEdit;   /* ⭐ Phase C: a live listing's gallery is not republished */
@@ -4864,7 +4873,9 @@ function productBlocked(i){
   const act=actionsOf(i).length, wait=(P[i].waitingOnUs||[]).length;   /* ⭐ 2026-10-01 — fixed-here actions excluded */
   /* ⭐ 2026-10-01: staff SEE the same missing fields (decision bar) but they do not block staff — the pipeline fills
      some of them itself (a KeHE case size). For a vendor they are theirs to fix, so they block. */
-  const V=isVendorView(), vAct=V?act:0, vWait=V?wait:0;
+  /* ⭐ 2026-12-10 (PK7, lead): an action whose key is a to-do flag of this item (todo:true) never blocks, in either list */
+  const _todoK=openFlags(i).filter(f=>f.todo===true).map(f=>f.k), actBlock=actionsOf(i).filter(x=>_todoK.indexOf(x.k)<0).length;
+  const V=isVendorView(), vAct=V?actBlock:0, vWait=V?wait:0;
   const priceBad=sfPriceBad(P[i]);   /* ⭐ 2026-10-27: a live price at/below cost, or below the floor with no reason */
   return {rw,blk:blk+vAct,act,wait,noImgs,nameBad,skuBad,priceBad,
           ok:!rw&&!blk&&!vAct&&!vWait&&!noImgs&&!nameBad&&!skuBad&&!priceBad};
@@ -4898,7 +4909,7 @@ function renderDecide(){
         +actionsOf(cur).map(function(x){ return `<a href="#" onclick="goToField('${esc(x.field||'')}');return false" style="color:var(--stop)">${esc((FIELD_NAV[x.field]||FIELD_NAV._comment).where)}</a>`; }).join(', ')+'</span>'
       :isVendorView()&&(P[cur].waitingOnUs||[]).length&&!blk?` · <span style="color:var(--warn)">waiting on us — nothing for you to do</span>`:'')
     +(blk&&isVendorView()&&!actionsOf(cur).length?` · <span style="color:var(--stop)"><b>${blk}</b> thing${blk>1?'s':''} to settle first`
-        +(function(){const t=vpFlagTypes(),mine=openFlags(cur).filter(f=>f.sev==='stop'&&t.indexOf(f.k)>=0);
+        +(function(){const t=vpFlagTypes(),mine=openFlags(cur).filter(f=>isBlockingFlag(f)&&t.indexOf(f.k)>=0);
            return mine.length?': '+mine.map(f=>esc(vFlagLabel(f.k))).join(', ')
              +` — <a href="#" onclick="selectTab('fields');return false" style="color:var(--stop)">see details</a>`
              :' on our side — we will sort it out';})()+'</span>':'')
@@ -4906,9 +4917,9 @@ function renderDecide(){
     +(!isVendorView()&&actionsOf(cur).length?` · <span style="color:var(--warn)">missing: `
         +actionsOf(cur).map(function(x){ return `<a href="#" onclick="goToField('${esc(x.field||'')}');return false" style="color:var(--warn)">${esc((FIELD_NAV[x.field]||FIELD_NAV._comment).where)}</a>`; }).join(', ')+'</span>':'')
     +(blk&&!isVendorView()?` · <span style="color:var(--stop)"><b>${blk}</b> blocking: `
-        +openFlags(cur).filter(f=>f.sev==='stop').map(f=>esc(f.k)).join(', ')
+        +openFlags(cur).filter(isBlockingFlag).map(f=>esc(f.k)).join(', ')
         +` — <a href="#" onclick="selectTab('flags');return false" style="color:var(--stop)">open flags</a>`
-        +openFlags(cur).filter(f=>f.sev==='stop'&&isConfirmFlag(f)).map(f=>` <button class="tbtn go" onclick="confirmItem('${esc(f.k)}')">Confirm: ${esc(f.k)} is the right item</button>`).join('')
+        +openFlags(cur).filter(f=>isBlockingFlag(f)&&isConfirmFlag(f)).map(f=>` <button class="tbtn go" onclick="confirmItem('${esc(f.k)}')">Confirm: ${esc(f.k)} is the right item</button>`).join('')
         +`</span>`:'')
     +(!blk&&noImgs?` · <span style="color:var(--warn)">no images chosen — <a href="#" onclick="selectTab('images');return false" style="color:var(--warn)">pick some</a></span>`:'')
     +(!blk&&nameBad?` · <span style="color:var(--warn)">the Name breaks a rule</span>`:'')
@@ -6068,12 +6079,19 @@ function vStatusOf(i){
 }
 /* ⭐ 2026-10-01 (operator: "how do we alert them of missing info they need to fix/fill in in the app itself?") */
 function actionBoxHtml(p){
-  var _ix=P.indexOf(p), a=_ix>=0?actionsOf(_ix):(p.actionNeeded||[]), w=p.waitingOnUs||[];
+  var _ix=P.indexOf(p), fl=_ix>=0?openFlags(_ix):[];
+  /* ⭐ 2026-12-10 (PK7, lead): a to-do flag is NOT an action before publish — its keys never reach the red box */
+  var todoKeys=fl.filter(function(f){ return f.todo===true; }).map(function(f){ return f.k; });
+  var a=(_ix>=0?actionsOf(_ix):(p.actionNeeded||[])).filter(function(x){ return todoKeys.indexOf(x.k)<0; }), w=p.waitingOnUs||[];
+  /* ⭐ 2026-12-10 (PK7): "After it is live, please:" — calm (warn colour), the payload's plain strings, escaped */
+  var fu=(p.followups||[]);
+  var followBox=fu.length?`<div class="rwitem" style="border-left:4px solid var(--warn);margin-bottom:8px"><b>After it is live, please:</b><ul style="margin:4px 0 0 18px">${
+      fu.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')}</ul></div>`:'';
   /* ⭐ 2026-10-01 parity: STAFF get the same box — the missing fields (Take me there) AND the blocking flags that are
      ours to settle (Open flags), so nothing staff must do is buried in a tab */
   if(!isVendorView()){
-    var i=P.indexOf(p), stops=i>=0?openFlags(i).filter(function(f){return f.sev==='stop';}):[];
-    if(!a.length && !stops.length) return '';
+    var i=P.indexOf(p), stops=i>=0?openFlags(i).filter(isBlockingFlag):[];
+    if(!a.length && !stops.length) return followBox;
     return `<div class="rwitem" style="border-left:4px solid var(--stop);margin-bottom:8px"><b>Action needed before this can publish:</b><ul style="margin:4px 0 0 18px">${
       a.map(function(x){ var nav=FIELD_NAV[x.field]||FIELD_NAV._comment;
         /* ⭐ 2026-11-05: an item that is THERE but unconfirmed is not "Missing" (Jack read "Missing: Description" on a clone
@@ -6081,14 +6099,15 @@ function actionBoxHtml(p){
         var _lead=x.k==='INGREDIENTS_UNVERIFIED'?'Confirm the ingredients in: ':'Missing: ';
         return '<li>'+_lead+esc((nav.where||'').split(' › ').pop())+` <button class="tbtn" style="margin-left:6px" onclick="goToField('${esc(x.field||'')}')">Take me there → ${esc(nav.where)}</button></li>`; }).join('')
       +stops.map(function(f){ return '<li><span class="mono">'+esc(f.k)+'</span> — '+esc(String(f.t||'').slice(0,140))
-        +` <button class="tbtn" style="margin-left:6px" onclick="selectTab('flags')">Open flags →</button></li>`; }).join('')}</ul></div>`;
+        +` <button class="tbtn" style="margin-left:6px" onclick="selectTab('flags')">Open flags →</button></li>`; }).join('')}</ul></div>`+followBox;
   }
-  if(!a.length && !w.length) return '';
+  if(!a.length && !w.length) return followBox;
   return (a.length?`<div class="rwitem" style="border-left:4px solid var(--stop);margin-bottom:8px"><b>Before this can be published, please:</b><ul style="margin:4px 0 0 18px">${
       a.map(function(x){ var nav=FIELD_NAV[x.field]||FIELD_NAV._comment;
         return '<li>'+esc(x.text)+` <button class="tbtn" style="margin-left:6px" onclick="goToField('${esc(x.field||'')}')">Take me there → ${esc(nav.where)}</button></li>`; }).join('')}</ul></div>`:'')
     +(w.length?`<div class="rwitem" style="border-left:4px solid var(--warn);margin-bottom:8px"><b>Waiting on us</b> — nothing for you to do here:<ul style="margin:4px 0 0 18px">${
-      w.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')}</ul></div>`:'');
+      w.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')}</ul></div>`:'')
+    +followBox;
 }
 window.actionBoxHtml=actionBoxHtml;
 /* ⭐ 2026-10-01 (operator: "highlight or somehow call attention to the field they need to click and the navigation
@@ -6097,6 +6116,7 @@ var FIELD_NAV={
   reorder:{tab:'fields', sel:'#fRO', where:'All details › Ordering'},
   casepack:{tab:'fields', sel:'#fCP', where:'All details › Ordering'},
   price:{tab:'fields', sel:'#fPrice', where:'All details › Price'},
+  storage:{tab:'fields', sel:'#fStorage', where:'All details › Storage'},
   name:{tab:'fields', sel:'#fName', where:'All details › Product name'},
   cat:{tab:'fields', sel:'#fCat', where:'All details › Category'},
   taxOverride:{tab:'fields', sel:'#fTax', where:'All details › Taxable'},
@@ -7959,8 +7979,22 @@ function cloneText(s){
   /* ⭐ FIRST, so no truncation anywhere downstream can cut it; the scheme lower-cased so the server's link reader sees it */
   return l ? ('New product page: '+l+(t.trim()?'\n\n'+t:'')) : t;
 }
+/* ⭐ 2026-12-10 (Jack, make-similar P-5103, decision D1): the ONE setting for the default tick of "Auto-publish when done".
+   true = ticked when the dialog opens (staff always; a vendor only when the portal announces 'clone_autopublish_default').
+   Set it to false to go back to unticked everywhere. ⛔ The person can still untick it; the server still decides. */
+var CLONE_AUTOPUB_DEFAULT = true;
+/* ⭐ 2026-12-10 (review round 1, plan B12): the payload's top-level clone_rule_v2 (set by applyPayload). The server switch
+   rule_v2 turns it on; while it is off the page keeps today's default (unticked) and today's wording. */
+var CLONE_RULE_V2=false;
+function cloneRuleV2On(){ return CLONE_RULE_V2===true && CLONE_AUTOPUB_DEFAULT===true; }
+/* ⭐ 2026-12-10 (Jack, D1): the starting tick. Evaluated when the dialog opens (cloneFresh), so a vendor's hello.features is known. */
+function cloneAutoPubDefaultOn(){
+  if(!cloneRuleV2On()) return false;
+  if(isVendorView()) return Array.isArray(VIEW.features) && VIEW.features.indexOf('clone_autopublish_default')>=0 && cloneAutoPubAvailable();
+  return true;
+}
 /* ⭐ 2026-11-05 (Jack): "Auto-publish when done" — OFF by default. ⛔ The server decides again who may use it
-   (consignment_jobs.autopub_requester) — the page only offers it. */
+   (consignment_jobs.autopub_requester) — the page only offers it. (2026-12-10: the default tick is cloneAutoPubDefaultOn.) */
 function cloneAutoPubAvailable(){
   /* ⭐ 2026-11-05: a vendor gets it once the portal ANNOUNCES it can carry the field (hello.features 'clone_autopublish',
      vendor-portal 2920e84) — an older portal's gate would drop the whole clone request. ⛔ The mini still decides who may
@@ -7983,18 +8017,44 @@ function cloneHasOwnPhotos(c){
 function cloneSrcImgValue(c){ c=c||{}; return c.srcImgTouched ? c.srcImg===true : !cloneHasOwnPhotos(c); }
 /* ⭐ review 2026-11-05: the words promise only what the server does (clone_autopublish.py) — and a new SIZE takes its
    size, price and case pack from what you give, never from the original */
+/* ⭐ 2026-12-10 (Jack, make-similar P-5103, plan §10a B2 / PK4): the new rule, said plainly. It goes live by itself once it has
+   a name, a description, a price and a storage location; anything else is a to-do AFTER it is live; ingredients and allergens
+   are never made up; a new SIZE takes its price from what you give. */
 function cloneAutoPubText(kind){
-  return 'When it is built, the system approves it for you if it passes every check: a photo picked, nothing a person '
-    +'must look at, nothing missing. Anything the original product already knows — '
-    +(kind==='size'?'ordering lead time, tax and category'
-                   :'reorder quantity, lead time, tax, price and category')
-    +' — is filled in from it. '+(kind==='size'?'':'Give the new flavour\'s ingredients (type them or add a label photo), or it waits. ')
-    +'If anything is left, or auto-publish is not switched on yet, it waits in your review queue as usual, with the reason.';
+  var size=kind==='size';
+  if(!cloneRuleV2On()){
+    /* today's words, exactly, while the server's rule_v2 is off */
+    return 'When it is built, the system approves it for you if it passes every check: a photo picked, nothing a person '
+      +'must look at, nothing missing. Anything the original product already knows — '
+      +(size?'ordering lead time, tax and category'
+             :'reorder quantity, lead time, tax, price and category')
+      +' — is filled in from it. '+(size?'':'Give the new flavour\'s ingredients (type them or add a label photo), or it waits. ')
+      +'If anything is left, or auto-publish is not switched on yet, it waits in your review queue as usual, with the reason.';
+  }
+  /* ⭐ 2026-12-10 (review round 1, B12 + truth fixes): goes live ONLY if every check passes; a new SIZE takes its price AND its
+     case pack from what you give; anything a person must look at waits; no promise of a barcode to-do */
+  return 'When it is built, it goes live by itself only if every check passes: it has a name, a description, a price, a storage '
+    +'location and a photo (a copied photo of the original counts). '
+    +(size?'A new size takes its price and its case pack from what you give. '
+          :'A price you give wins; otherwise the original\'s price is used. ')
+    +'Anything a person must look at waits for review — for example a name claim the label does not support, or a price far '
+    +'from the original\'s. Ingredients and allergens are never made up: they are added from the label. '
+    +'Storage location, tax and category are copied from the original when it has them. '
+    +'If auto-publish is not switched on yet, it waits in your review queue as usual, with the reason.';
 }
-function cloneFresh(){ return {files:[], text:'', link:'', kind:'flavour', tags:[], qPrice:'', qSize:'', mode:'separate', count:'', busy:false, err:'', fileErr:'', autoPublish:false,
+/* ⭐ 2026-12-10 (Jack, make-similar P-5103, PK4): the optional packaging barcode. Any text is fine (never an error); a value goes out
+   ONLY when non-empty after trim. A vendor's request carries it only when the portal announces 'clone_barcode' — an older portal's
+   gate drops a whole request that carries a field it does not know (see cloneVendorArgsAuto). */
+var CLONE_BARCODE_MAX=128;
+function cloneBarcodeClean(s){ return Array.from(String((s&&s.barcode)||'').trim()).slice(0,CLONE_BARCODE_MAX).join('').trim(); }
+function cloneBarcodeAvailable(){
+  if(isVendorView()) return Array.isArray(VIEW.features) && VIEW.features.indexOf('clone_barcode')>=0;
+  return true;
+}
+function cloneFresh(){ return {files:[], text:'', link:'', kind:'flavour', tags:[], qPrice:'', qSize:'', barcode:'', mode:'separate', count:'', busy:false, err:'', fileErr:'', autoPublish:cloneAutoPubDefaultOn(),
   srcImg:true, srcImgTouched:false,
   parts:[], phase:'idle', stream:null, mr:null, t0:0, timer:null, n:1, starting:false, recErr:'', sess:'',
-  sub:null, poll:null, iid:''}; }
+  sub:null, poll:null, iid:'', madeId:''}; }
 /* is the button OFFERED at all — staff on the live page, or a vendor whose portal says it can take it (hello.features) */
 function cloneAvailable(){
   if(isVendorView()) return VIEW.mode==='vendor' && !VIEW.viewOnly && Array.isArray(VIEW.features) && VIEW.features.indexOf('clone')>=0;
@@ -8020,9 +8080,11 @@ function cloneEligible(p, batch){
 function cloneEstimate(o){
   o=o||{}; var n=Math.max(1, Math.min(500, parseInt(o.count,10)||1)), audio=(+o.audioSec||0)>0;
   var lo=5+(audio?5:0)+5*n+5, hi=15+(audio?20:0)+10*n+15;
+  /* ⭐ 2026-12-10 (review round 1, B12): with Auto-publish asked (and the rule on) it may go live without a person */
+  var _ap=o.autoPublish===true && cloneRuleV2On();
   var span=hi>=90 ? 'about '+Math.round(lo/60*2)/2+'–'+Math.round(hi/60*2)/2+' hours' : lo+'–'+hi+' minutes';
   return {lo:lo, hi:hi, products:n, audio:audio,
-          text:'About '+span+' until '+(n===1?'it appears':'they appear')+' in your queue ready to review: we read what you gave us, '
+          text:'About '+span+' until '+(_ap?(n===1?'it is built':'they are built')+' — it goes live by itself if every check passes, otherwise it waits in your queue to review':(n===1?'it appears':'they appear')+' in your queue ready to review')+': we read what you gave us, '
               +'then build '+(n===1?'the listing':'each listing')+' (roughly 5–10 minutes per product).'};
 }
 /* '' when OK, else the one thing to fix. `s` = {text, files, parts, phase, count, busy} */
@@ -8068,6 +8130,7 @@ function cloneRowFields(p, batch, s, o){
       clone:Object.assign({batch:batch, sku:p.sku, mode:s.mode==='decide'?'decide':'separate', kind:s.kind},
                           (s.tags||[]).length?{tags:cloneTagsClean(s.tags)}:{},
                           s.autoPublish===true?{auto_publish:true}:{},
+                          cloneBarcodeClean(s)?{barcode:cloneBarcodeClean(s)}:{},   /* ⭐ 2026-12-10 (P-5103): only when non-empty */
                           {use_source_images:cloneSrcImgValue(s)})}),
     expected_count:String(s.count||'').trim(), notes:'Made by staff with "Make a similar version".'};
 }
@@ -8080,6 +8143,8 @@ function cloneVendorArgs(p, batch, s, iid, memoIds){
 /* ⭐ the vendor request carries `auto_publish` ONLY when ticked AND the portal announced it can take it */
 function cloneVendorArgsAuto(args, s){
   var out=(s && s.autoPublish===true && cloneAutoPubAvailable()) ? Object.assign({}, args, {auto_publish:true}) : args;
+  /* ⭐ 2026-12-10 (P-5103): the barcode travels ONLY when non-empty AND the portal announced it can carry it ('clone_barcode') */
+  if(s && cloneBarcodeClean(s) && cloneBarcodeAvailable()) out=Object.assign({}, out, {barcode:cloneBarcodeClean(s)});
   /* ⭐ MVP-4271: the photo tick travels ONLY when the portal announced it can carry it ('clone_source_images') */
   return (s && cloneSrcImgAvailable()) ? Object.assign({}, out, {use_source_images:cloneSrcImgValue(s)}) : out;
 }
@@ -8150,16 +8215,18 @@ function cloneRender(){
   var p=P[cur], V=isVendorView(), us=V?'we':'our team';
   if(c.sub){ return cloneProgress(); }
   var probl=cloneProblem({text:c.text, link:c.link, files:c.files, parts:c.parts, phase:c.phase==='recording'?'recording':(c.starting?'starting':''), count:c.count, qPrice:c.qPrice, qSize:c.qSize}),
-      est=cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c)});
+      est=cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c), autoPublish:c.autoPublish===true});
   var rec=c.phase==='recording'
       ? '<span class="vs-rec" aria-hidden="true"></span><b>Recording · <span id="clnTime">0:00</span></b> <button class="btn" onclick="cloneRecPause()">Pause</button> <button class="btn primary" onclick="cloneRecDone()">I\'m done</button>'
       : (c.phase==='paused' ? '<b>Paused</b> <button class="btn" onclick="cloneRecStart()">Continue recording</button> <button class="btn primary" onclick="cloneRecDone()">I\'m done</button>'
         : (c.starting?'<button class="btn" disabled>Starting the microphone…</button>':'<button class="btn" onclick="cloneRecStart()">🎙 Start dictating</button>'));
+  /* ⭐ 2026-12-10 (review round 1, B12): today's line while the rule is off; the true line when it is on */
+  var _pubLine=cloneRuleV2On()?'With <b>Auto-publish</b> ticked it goes live by itself once it has a name, a description, a price, a storage location and a photo, if every check passes; otherwise it waits for an approval.':'Nothing is published without an approval.';
   var sizeNote=c.kind==='size'?'Say the new size, and its price if it is different. ':'';
   openSheet(`<h2>Make a similar version of ${esc(p.name)}</h2>
     <div class="sub">Starts from <b>${esc(p.name)}</b> <span class="mono">${esc(p.sku)}</span> and <b>copies what is similar</b>.
       ${V?'Tell us':'Tell it'} what is <b>different</b>. The new product gets its own barcode and SKU, and you can fix anything
-      that is wrong in the listing afterwards. Nothing is published without an approval.</div>
+      that is wrong in the listing afterwards. ${_pubLine}</div>
     <div class="hint" id="clnKeep" role="note">${esc(cloneKeepText(c.kind))}</div>
     <fieldset style="border:0;padding:0;margin:0 0 10px"><legend class="lbl">What kind of change? <span class="note">(tick any that fit — then say it in your own words below)</span></legend>
       ${CLN_TAGS.map(function(k){ return `<label class="tbtn" style="display:inline-block;margin:2px 4px 2px 0;font-size:13px"><input type="checkbox" name="clnTag" value="${k[0]}" ${(c.tags||[]).indexOf(k[0])>=0?'checked':''}> ${esc(k[1])}</label>`; }).join('')}
@@ -8173,6 +8240,9 @@ function cloneRender(){
       <label>Price for one package <span class="note">(optional)</span><input id="clnQP" type="text" inputmode="decimal" maxlength="9" value="${esc(c.qPrice||'')}" placeholder="${cloneIsHouse(p)?'17.00':'keep the same'}"></label>
       <label>Size or average weight <span class="note">(optional)</span><input id="clnQS" type="text" maxlength="40" value="${esc(c.qSize||'')}" placeholder="16 oz · avg 0.58 lb"></label>
     </div>
+    ${cloneBarcodeAvailable()?`<label style="display:block;margin-bottom:10px"><span class="lbl">New packaging barcode (optional)</span>
+      <input id="clnBarcode" class="ctl" type="text" maxlength="${CLONE_BARCODE_MAX}" style="width:100%" value="${esc(c.barcode||'')}" autocomplete="off">
+      <span class="note">Type or scan it if you have it. Any code is fine — leave it empty if you don't know it yet.</span></label>`:''}
     <label style="display:block;margin-bottom:10px"><span class="lbl">Link to the new product's page or a photo of it <span class="note">(optional)</span></span>
       <input id="clnLink" class="ctl" type="url" inputmode="url" maxlength="${CLN_LINK_MAX}" style="width:100%" value="${esc(c.link||'')}"
         placeholder="https://…/products/the-new-one">
@@ -8217,6 +8287,8 @@ function cloneWire(){
     c.tags=cloneTagsClean(t); c.kind=cloneKindFromTags(c.tags); cloneRender(); }; });
   var qp=document.querySelector('#clnQP'); if(qp) qp.oninput=function(){ c.qPrice=qp.value; cloneRefresh(); };
   var qs=document.querySelector('#clnQS'); if(qs) qs.oninput=function(){ c.qSize=qs.value; cloneRefresh(); };
+  /* ⭐ 2026-12-10 (P-5103): the barcode never shows an error, so it does not refresh the problem line */
+  var bc=document.querySelector('#clnBarcode'); if(bc) bc.oninput=function(){ c.barcode=bc.value; };
   var lk=document.querySelector('#clnLink'); if(lk) lk.oninput=function(){ var was=cloneSrcImgValue(c); c.link=lk.value; cloneRefresh();
     if(!c.srcImgTouched && was!==cloneSrcImgValue(c)){ var b=document.querySelector('#clnSrcImg'); if(b) b.checked=cloneSrcImgValue(c);
       var tx=document.querySelector('#clnSrcImgTxt'); if(tx) tx.textContent=cloneSrcImgValue(c)?'The new product starts with the photos of the original. Replace any that show something different — it says so on the new product.':'The new product uses only the photos you give it.'; } };
@@ -8241,7 +8313,7 @@ function cloneRefresh(){
   var c=CLN; if(!c) return;
   var probl=cloneProblem({text:c.text, link:c.link, files:c.files, parts:c.parts, phase:c.phase==='recording'?'recording':'', count:c.count, qPrice:c.qPrice, qSize:c.qSize});
   var go=document.querySelector('#clnGo'); if(go){ go.disabled=!!probl||c.busy; go.title=probl; }
-  var est=document.querySelector('#clnEst'); if(est) est.textContent='⏱ '+cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c)}).text;
+  var est=document.querySelector('#clnEst'); if(est) est.textContent='⏱ '+cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c), autoPublish:c.autoPublish===true}).text;
   var why=document.querySelector('#clnWhy'); if(why) why.textContent=' '+probl;
 }
 function cloneAdd(list){
@@ -8285,8 +8357,10 @@ async function cloneSubmitStaff(c, p){
   for(var k=0;k<c.parts.length;k++){
     var x=c.parts[k]; await cnPut(folder+'/audio/dictation-'+String(x.n).padStart(2,'0')+'.'+cloneAudioExt(x.type), x.blob, x.type);
   }
-  var made=await graph(`/sites/${CFG.siteId}/lists/${CN.list}/items`,{method:'POST',body:JSON.stringify({fields:
+  /* ⭐ 2026-12-10 (review round 1): a retry after a queue failure reuses the row already created — never a second row for one intake */
+  var made=c.madeId?{id:c.madeId}:await graph(`/sites/${CFG.siteId}/lists/${CN.list}/items`,{method:'POST',body:JSON.stringify({fields:
     cloneRowFields(p, c.batch, c, {iid:iid, now:now, stem:stem, who:ACCOUNT||''})})});
+  c.madeId=made.id;
   await cnQueue('productpipeline.consignment_organize', made.id);
   return {kind:'staff', id:made.id, iid:iid, at:Date.now()};
 }
@@ -8320,14 +8394,17 @@ function cloneStageText(state){
 function cloneProgress(){
   var c=CLN; if(!c||!c.sub) return;
   var s=c.sub, p=P[cur]||{name:''};
-  var est=cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c)});
+  var est=cloneEstimate({count:c.count, audioSec:cloneAudioSeconds(c), autoPublish:c.autoPublish===true});
   var stage=s.state?cloneStageText(s.state):'Received — we have started on it.';
+  /* ⭐ 2026-12-10 (review round 1, B12): with Auto-publish asked (and the rule on), in_review says what may happen next */
+  if(cloneRuleV2On() && c.autoPublish===true && s.state==='in_review') stage='It goes live by itself if every check passes, otherwise it waits in your queue.';
+  /* the Auto-publish note: today's words while the rule is off; the plain words when it is on */
+  var _apNote=cloneRuleV2On()?'You asked for auto-publish: it goes live by itself only if every check passes; otherwise it waits here with the reason.'    :'Auto-publish is on for this one. To stop it, approve, edit or comment on it in the Listing Studio first — the system never overrides a person\'s save.';
   var body='<h2>On its way</h2><div class="sub">A similar version of <b>'+esc(p.name)+'</b> is being made.</div>'
     +(s.kind==='staff'&&s.state?cnTimeline(s.state):'')
     +'<div class="rwitem" role="status"><b>'+esc(stage)+'</b>'+(s.note?'<div class="note">'+esc(s.note)+'</div>':'')
     +'<div class="note">⏱ '+esc(est.text)+'</div></div>'
-    +(c.autoPublish===true?'<div class="note" id="clnAutoNote">Auto-publish is on for this one. To stop it, approve, edit or '
-       +'comment on it in the Listing Studio first — the system never overrides a person\'s save.</div>':'')
+    +(c.autoPublish===true?'<div class="note" id="clnAutoNote">'+_apNote+'</div>':'')
     +(s.state==='needs_answers'&&s.kind==='staff'?'<button class="btn primary" onclick="cnDetail(\''+esc(s.id)+'\')">Answer the questions</button> ':'')
     +(isVendorView()?'<div class="note">You can close this: follow it on the portal\'s <b>Status</b> page. It appears in your queue by itself when it is built.</div>'
                     :'<div class="note">You can close this — it keeps going without you. When it is built it appears in the batch list.</div>')
