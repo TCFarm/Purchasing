@@ -565,7 +565,10 @@ select.batch{max-width:100%;min-width:0}
   <nav class="queue"><div class="queue-h"><span class="lbl" id="qTitle">Prepared overnight</span><span class="lbl" id="qLeft"></span><button class="tbtn qtoggle" id="btnQToggle" type="button" aria-expanded="true" aria-controls="queue" title="Show or hide the product list (narrow windows only)">Hide list</button></div>
     <!-- ⭐ 2026-10-05 (Jack): find a product by name, SKU, brand or UPC. Pick "All queues" above to search every batch. -->
     <div class="qsearch"><input type="search" id="qSearch" placeholder="Search name, SKU, brand, UPC…"
-      aria-label="Search the products in this list" autocomplete="off" spellcheck="false"></div>
+      aria-label="Search the products in this list" autocomplete="off" spellcheck="false">
+      <!-- ⭐ P-5149 (2026-12-11, Jack): a product switched off on every store is hidden unless this is on. Off by default; kept per viewer. -->
+      <label class="hint" style="display:flex;align-items:center;gap:6px;margin-top:6px;cursor:pointer"><input type="checkbox" id="showHidden" role="switch" aria-checked="false"> Show hidden products</label>
+      <div class="hint" id="qHide" aria-live="polite"></div></div>
     <div id="queue"></div>
     <div class="queue-h" id="qFoot" style="padding-top:14px"><span class="lbl">this wireframe carries 4 of the queue's items</span></div></nav>
 
@@ -2713,7 +2716,35 @@ window.ownerRoster=ownerRoster; window.showOwnerPick=showOwnerPick; window.owner
 window.ownerPickAll=ownerPickAll; window.ownerPickApply=ownerPickApply;
 /* ⭐ P-2933: a product removed from the queue is never in the list or any count, in either view */
 function inQueue(i){ return !(st[i]&&st[i].cancelled); }
-const visible=()=>P.map((p,i)=>i).filter(i=>inQueue(i)&&(filter==='all'||P[i].src===filter)&&chipMatch(i)&&searchMatch(i)&&ownerMatch(i));
+/* ⭐ P-5149 (2026-12-11, Jack): a product SWITCHED OFF on every store is hidden from the list by default. A display filter
+   only: nothing is deleted or written. A LIVE product (kind 'update', or a staff live record) is switched off when its
+   search-index row hides it on EVERY store it is on; with no row or no stores, its own visible flag decides.
+   A NEW product is never switched off, even with visible:false. The open product always stays listed. */
+function switchedOff(p){
+  if(!p || !(p.kind==='update' || staffLiveRec(p))) return false;
+  var r=(typeof FIND==='object' && FIND)?sfIndexRow(p.sku):null, ks=(r&&r.stores)?Object.keys(r.stores):[];   /* FIND is declared lower down: the first render runs before it */
+  if(ks.length) return ks.every(function(k){ return !!r.stores[k] && r.stores[k].visible===false; });
+  return p.visible===false;
+}
+/* the "Show hidden products" choice, per viewer (ACCOUNT in the key), OFF by default; the in-page copy is kept if storage is blocked */
+var SH_MEM={};
+function _showHiddenKey(){ return 'showHidden:'+String(ACCOUNT||''); }
+function showHiddenOn(){ var k=_showHiddenKey(); if(SH_MEM[k]!==undefined) return SH_MEM[k]; try{ return localStorage.getItem(k)==='1'; }catch(_){ return false; } }
+function showHiddenSet(on){ var k=_showHiddenKey(); SH_MEM[k]=!!on; try{ if(on) localStorage.setItem(k,'1'); else localStorage.removeItem(k); }catch(_){} renderAll(); }
+window.showHiddenOn=showHiddenOn; window.showHiddenSet=showHiddenSet;
+function hiddenMatch(i){ return i===cur || !switchedOff(P[i]) || showHiddenOn(); }
+/* the list's filters, without the switched-off rule (so the "N hidden" count follows the other filters) */
+function listFilterOk(i){ return inQueue(i)&&(filter==='all'||P[i].src===filter)&&chipMatch(i)&&searchMatch(i)&&ownerMatch(i); }
+const visible=()=>P.map((p,i)=>i).filter(i=>listFilterOk(i)&&hiddenMatch(i));
+/* the switch and the "N hidden (switched off) — show them" line, beside the search; painted with the queue */
+function paintHiddenBar(){
+  var on=showHiddenOn(), cb=document.querySelector('#showHidden');
+  if(cb){ cb.checked=on; cb.setAttribute('aria-checked', String(on)); }
+  var n=0; if(!on) P.forEach(function(p,i){ if(listFilterOk(i) && !hiddenMatch(i)) n++; });
+  var el=document.querySelector('#qHide');
+  if(el) el.innerHTML=n>0?n+' hidden (switched off) — <button type="button" class="tbtn" onclick="showHiddenSet(true)">show them</button>':'';
+}
+if(document.querySelector('#showHidden')) $('#showHidden').onchange=function(){ showHiddenSet(!!$('#showHidden').checked); };
 /* ═══ "All" means ALL (2026-10-21) ════════════════════════════════════════════════════════════════════════════════
    Jack: "I can't see Fig Chili — there is no 'deferred' option. If I have 'All' that should be ALL, not everything except
    deferred." … "those should have their own tags and options to remove/filter for those".
@@ -3010,6 +3041,7 @@ function openRow(i){
 window.openRow=openRow;
 function renderQueue(){
   const vis=visible();
+  paintHiddenBar();   /* ⭐ P-5149: the switch and the "N hidden" line follow the list */
   $('#queue').innerHTML=vis.map(i=>{const p=P[i],s=st[i].sec;
     const dots=SEC.map(k=>`<i class="${s[k]==='edited'||_reworkedAt(s[k])!==null?'ed':s[k]==='rework'?'rw':''}"></i>`).join('');
     const g=productBlocked(i);
