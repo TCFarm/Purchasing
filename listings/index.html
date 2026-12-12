@@ -9836,15 +9836,21 @@ window.sfUndoAsk=sfUndoAsk; window.sfUndoRun=sfUndoRun; window.sfUndoState=funct
    (productpipeline.studio_retry); the Mac mini re-decides WHO, eligibility and the limits (cooldown 10 min, 3 per 24 h, one
    queued per product) — the page's own cooldown is only a convenience, never the control. A retry is NOT an approval and skips
    no gate. ⛔ Only holds that wait on a confirm-overwrite decision ([fields] / [re-publish] / [photos]) are excluded, here and on the server;
-   the publisher's own refusals (held@N, "⛔ Not published…") ARE retryable. */
+   the publisher's own refusals (held@N, "⛔ Not published…") ARE retryable. PK13: an overwrite hold ([fields] / [re-publish]) is ALSO
+   retryable — the server asks the publisher to RE-CHECK it (it never confirms or overwrites). The VOID hold and the Finale-failure hold stay excluded. */
 var RETRY={}, RETRY_COOLDOWN_MS=10*60*1000, RETRY_WAIT_MS=30*60*1000;
 function retryEligible(i){
   if(!staffEditUI()) return false;
   var s=st[i]||{}; if(!s.approved||s.cancelled) return false;
   var ps=pubState(i), d=(P[i]||{})._decision||{}; if(ps==='parked') return true;
-  /* ⭐ the PUBLISHER's own refusals are held@N (Opus review 2026-11-06, finding 1) — retryable. Only a hold that waits for someone to CONFIRM
-     overwriting a live product ([fields] / [re-publish]) is excluded, exactly as on the server. */
-  if(ps==='held') return !/^\[(fields|re-publish|photos)\]/.test(String(d.drain_note||''));
+  /* ⭐ the PUBLISHER's own refusals are held@N (Opus review 2026-11-06, finding 1) — retryable. PK13: an overwrite hold ([fields] / [re-publish],
+     not VOID, not Finale) is a staff RE-CHECK on the server, so it is retryable here too. [photos] and the VOID / Finale holds stay excluded,
+     exactly as on the server. */
+  if(ps==='held'){
+    var n=String(d.drain_note||'');
+    if(/^\[(fields|re-publish)\]/.test(n) && n.indexOf('approval is void')<0 && n.indexOf('Finale did not follow')<0) return true;
+    return !/^\[(fields|re-publish|photos)\]/.test(n);
+  }
   /* "waiting" is measured from SharePoint's Modified (what the server uses), not the page's decided_at (finding 7) */
   if(ps==='waiting'){ var t=Date.parse(d.modified||d.decided_at||''); return !isNaN(t) && (Date.now()-t)>=RETRY_WAIT_MS; }
   return false;
